@@ -12,7 +12,7 @@ Workshop nhỏ mô phỏng một tình huống thực tế: một nhân viên m�
 |---|---|---|
 | Bối cảnh | Dữ liệu lương bị lộ ra ngoài | **S2** – CIA Triad (Confidentiality), DAD Triad (Disclosure) · **S4** – Threat motivation: Data Exfiltration |
 | 1. Tấn công | Bucket mở public, tải file bằng URL không cần đăng nhập | **S5** – Misconfiguration · **S8** – Social Engineering (kịch bản dẫn chuyện) |
-| 2. Phát hiện | Amazon GuardDuty sinh finding thật (ví dụ `Policy:S3/BucketAnonymousAccessGranted`) | **S6** – Indicators of malicious activity · **S3** – Detective control |
+| 2. Phát hiện | Amazon GuardDuty sinh finding thật `Policy:S3/BucketBlockPublicAccessDisabled` · CloudTrail Event history ghi lại ai đã sửa policy / Block Public Access | **S6** – Indicators of malicious activity · **S3** – Detective control |
 | 3. Vá lỗ hổng | Bật S3 Block Public Access, gỡ bucket policy public | **S3** – Preventive / Technical control · **S2** – Least Privilege |
 | 4. Gia cố | SSE-KMS (AES-256, khóa nằm trong HSM đạt FIPS 140-3 Level 3) + từ chối request không dùng TLS | **S7** – Symmetric encryption, HSM / FIPS, TLS (data at rest & in transit) |
 | Tổng thể | Nhiều lớp bảo vệ chồng lên nhau | **S3** – Defense in Depth |
@@ -20,6 +20,9 @@ Workshop nhỏ mô phỏng một tình huống thực tế: một nhân viên m�
 ---
 
 ## Kiến trúc
+
+![Kiến trúc trước / sau](docs/architecture.png)
+
 
 | Mode | Block Public Access | Bucket policy | Mã hóa object |
 |---|---|---|---|
@@ -35,7 +38,7 @@ Toàn bộ hạ tầng nằm trong `template.yaml` (AWS CloudFormation). Chỉ d
 └── scripts/
     ├── deploy.sh    # Dựng / cập nhật stack + upload dữ liệu giả
     ├── attack.sh    # Đóng vai hacker: tải file bằng URL, không đăng nhập
-    ├── findings.sh  # Xem GuardDuty finding thật của bucket
+    ├── findings.sh  # Xem GuardDuty finding + CloudTrail Event history của bucket
     ├── verify.sh    # Kiểm tra 5 lớp bảo vệ sau khi chuyển sang Secure
     └── cleanup.sh   # Xóa sạch tài nguyên
 ```
@@ -102,11 +105,26 @@ Không dùng CLI? Mở **CloudFormation Console → Create stack → Upload `tem
 
 ---
 
+## Kết quả đã kiểm chứng (ap-northeast-1, 28/11/2026)
+
+| Bước | Kết quả thực tế |
+|---|---|
+| `deploy.sh Secure` + `verify.sh` | 5 đạt / 0 không đạt |
+| `deploy.sh Vulnerable` + `attack.sh` | HTTP **200**, tải được file lương giả (object mã hóa `AES256`) |
+| `deploy.sh Secure` + `attack.sh` | HTTP **403** (object mã hóa `aws:kms`) |
+| GuardDuty | `Policy:S3/BucketBlockPublicAccessDisabled` (Low 2.0), xuất hiện khoảng **5–9 phút** sau khi deploy Vulnerable. Trong ~1 giờ theo dõi không có finding riêng cho việc cấp quyền ẩn danh hay tải file ẩn danh |
+| `cleanup.sh` | Stack đã xóa, bucket trả 404, KMS key ở trạng thái `PendingDeletion` |
+
+> **Bài học:** GuardDuty không phải lúc nào cũng cảnh báo mọi hành vi. Vì vậy cần **nhiều lớp phát hiện** (GuardDuty + CloudTrail + AWS Config / IAM Access Analyzer trong production) — đúng tinh thần Defense in Depth.
+
+---
+
 ## Lưu ý quan trọng
 
 - **KMS không hỗ trợ anonymous request.** Ở Mode Secure, hacker có URL cũng chỉ nhận Access Denied, không tải được file. Ngược lại, người **có credential và quyền `kms:Decrypt`** vẫn đọc được bản rõ, nên vẫn cần quản lý quyền chặt chẽ (Least Privilege).
 - **Đổi default encryption không mã hóa lại object cũ.** `deploy.sh` luôn upload lại file sau mỗi lần deploy để object được mã hóa đúng theo cấu hình hiện tại.
 - **Chi phí:** S3 và KMS gần như không đáng kể với workshop ngắn. Sau khi xóa stack, KMS key ở trạng thái *Pending deletion* 7 ngày rồi tự xóa. GuardDuty tính phí theo cấu hình riêng của từng account.
+- **Windows (Git Bash):** `aws.exe` in kết quả kèm CRLF, các script đã dùng `tr -d '\r'` khi đọc kết quả để tránh sai lệch.
 - **Production:** nên bổ sung AWS Config rule (ví dụ `s3-bucket-public-read-prohibited`) và bật Block Public Access ở cấp account. Workshop không tạo các thiết lập cấp account này để không ảnh hưởng account dùng chung.
 
 ---
