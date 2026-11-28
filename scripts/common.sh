@@ -5,14 +5,15 @@ set -euo pipefail
 # shellcheck disable=SC2034  # cac bien duoc dung boi script source file nay
 # Luu y: aws.exe tren Windows (Git Bash) in ra CRLF, nen moi gia tri doc vao bien deu phai bo \r.
 
-PROFILE="${PROFILE:-fcj-lab}"
+PROFILE="${PROFILE-fcj-lab}"   # dat PROFILE= (rong) khi chay trong AWS CloudShell
 REGION="${REGION:-ap-northeast-1}"
 OWNER="${OWNER:-kevin}"
 STACK_NAME="${STACK_NAME:-${OWNER}-securityplus-s3-workshop}"
 OBJECT_KEY="danh-sach-luong-2026.csv"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-AWS=(aws --profile "$PROFILE" --region "$REGION")
+AWS=(aws --region "$REGION")
+if [[ -n "$PROFILE" ]]; then AWS+=(--profile "$PROFILE"); fi
 
 stack_output() {
   "${AWS[@]}" cloudformation describe-stacks --stack-name "$STACK_NAME" \

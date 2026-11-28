@@ -66,7 +66,12 @@ Resources:
     DeletionPolicy: Delete
     UpdateReplacePolicy: Delete
     Properties:
-      BucketName: !Sub "${Owner}-securityplus-payroll-${AWS::AccountId}"
+      # Hau to ngau nhien lay tu Stack ID: ten bucket duy nhat ma khong lo Account ID
+      BucketName: !Join
+        - "-"
+        - - !Ref Owner
+          - securityplus-payroll
+          - !Select [0, !Split ["-", !Select [2, !Split ["/", !Ref "AWS::StackId"]]]]
       OwnershipControls:
         Rules:
           - ObjectOwnership: BucketOwnerEnforced

@@ -98,7 +98,7 @@
 
 ## Cảnh 6 — Kết luận & đề xuất (5:40 – 6:30)
 
-**Màn hình:** `docs/architecture.png` (nửa bên phải) → trang GitHub của repo → chạy `./scripts/cleanup.sh`
+**Màn hình:** `docs/architecture.png` (dòng chữ xanh "Secure mode" ở cuối sơ đồ) → trang hướng dẫn workshop trên GitHub Pages → trang GitHub của repo → chạy `./scripts/cleanup.sh`
 
 **Lời thoại:**
 > Tóm lại, từ một lỗi cấu hình, bài lab đi qua 7 section của Security+: nền tảng CIA và DAD, các biện pháp kiểm soát, mối đe dọa, lỗ hổng, dấu hiệu tấn công, mã hóa, và social engineering.

@@ -1,0 +1,44 @@
+baseURL = "https://kevinau38.github.io/aws-securityplus-s3-workshop/"
+canonifyURLs = true
+theme = "hugo-theme-learn"
+defaultContentLanguage = "en"
+
+[outputs]
+home = [ "HTML", "RSS", "JSON"]
+
+[params]
+  themeVariant = "workshop"
+  editURL = ""
+  description = "CompTIA Security+ (SY0-701) on Amazon S3: attack, detect, remediate and harden"
+  author = "Trần Đức Anh (Kevin)"
+  showVisitedLinks = true
+  disableBreadcrumb = false
+  disableNextPrev = false
+
+[Languages]
+[Languages.en]
+title = "FROM VULNERABILITY TO DEFENSE: SECURITY+ ON AMAZON S3"
+weight = 1
+label = "English"
+
+[[Languages.en.menu.shortcuts]]
+name = "<i class='fab fa-github'></i> Source code (GitHub)"
+identifier = "github"
+url = "https://github.com/Kevinau38/aws-securityplus-s3-workshop"
+weight = 10
+
+[Languages.vi]
+title = "TỪ LỖ HỔNG ĐẾN PHÒNG THỦ: SECURITY+ TRÊN AMAZON S3"
+weight = 2
+label = "Tiếng Việt"
+
+[[Languages.vi.menu.shortcuts]]
+name = "<i class='fab fa-github'></i> Mã nguồn (GitHub)"
+identifier = "github"
+url = "https://github.com/Kevinau38/aws-securityplus-s3-workshop"
+weight = 10
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
