@@ -1,0 +1,116 @@
+# Từ Lỗ hổng đến Phòng thủ: CompTIA Security+ (SY0-701) trên AWS S3
+
+Workshop nhỏ mô phỏng một tình huống thực tế: một nhân viên mới cấu hình sai Amazon S3 khiến **file bảng lương bị công khai trên internet**. Workshop đi qua toàn bộ vòng đời: **Tấn công → Phát hiện → Vá lỗ hổng → Gia cố bằng mã hóa**, mỗi bước gắn với kiến thức trong khóa CompTIA Security+ SY0-701.
+
+> 🎥 Video demo: _(cập nhật link sau khi quay)_
+
+---
+
+## Đối chiếu AWS ↔ CompTIA Security+
+
+| Bước | Trên AWS | Kiến thức Security+ |
+|---|---|---|
+| Bối cảnh | Dữ liệu lương bị lộ ra ngoài | **S2** – CIA Triad (Confidentiality), DAD Triad (Disclosure) · **S4** – Threat motivation: Data Exfiltration |
+| 1. Tấn công | Bucket mở public, tải file bằng URL không cần đăng nhập | **S5** – Misconfiguration · **S8** – Social Engineering (kịch bản dẫn chuyện) |
+| 2. Phát hiện | Amazon GuardDuty sinh finding thật (ví dụ `Policy:S3/BucketAnonymousAccessGranted`) | **S6** – Indicators of malicious activity · **S3** – Detective control |
+| 3. Vá lỗ hổng | Bật S3 Block Public Access, gỡ bucket policy public | **S3** – Preventive / Technical control · **S2** – Least Privilege |
+| 4. Gia cố | SSE-KMS (AES-256, khóa nằm trong HSM đạt FIPS 140-3 Level 3) + từ chối request không dùng TLS | **S7** – Symmetric encryption, HSM / FIPS, TLS (data at rest & in transit) |
+| Tổng thể | Nhiều lớp bảo vệ chồng lên nhau | **S3** – Defense in Depth |
+
+---
+
+## Kiến trúc
+
+| Mode | Block Public Access | Bucket policy | Mã hóa object |
+|---|---|---|---|
+| `Vulnerable` | Tắt | Cho phép **bất kỳ ai** `s3:GetObject` | SSE-S3 (mặc định) |
+| `Secure` (mặc định) | Bật cả 4 mục | **Từ chối** mọi request khi `aws:SecureTransport = false` | **SSE-KMS** với KMS key riêng |
+
+Toàn bộ hạ tầng nằm trong `template.yaml` (AWS CloudFormation). Chỉ dùng S3 và KMS, **không tạo IAM role**, nên chạy được với quyền PowerUser.
+
+```
+.
+├── template.yaml                 # Hạ tầng (CloudFormation), tham số Mode = Secure | Vulnerable
+├── data/danh-sach-luong-2026.csv # Dữ liệu GIẢ
+└── scripts/
+    ├── deploy.sh    # Dựng / cập nhật stack + upload dữ liệu giả
+    ├── attack.sh    # Đóng vai hacker: tải file bằng URL, không đăng nhập
+    ├── findings.sh  # Xem GuardDuty finding thật của bucket
+    ├── verify.sh    # Kiểm tra 5 lớp bảo vệ sau khi chuyển sang Secure
+    └── cleanup.sh   # Xóa sạch tài nguyên
+```
+
+---
+
+## Chuẩn bị
+
+- Tài khoản AWS và quyền tạo S3 bucket, KMS key, CloudFormation stack
+- AWS CLI v2 đã đăng nhập (ví dụ `aws sso login --profile <profile>`)
+- `bash` + `curl`: Linux / macOS, hoặc Git Bash / WSL trên Windows
+- (Tùy chọn) Amazon GuardDuty đã bật trong region để thấy bước "Phát hiện"
+
+Cấu hình mặc định của script (ghi đè bằng biến môi trường):
+
+```bash
+PROFILE=fcj-lab        # AWS CLI profile
+REGION=ap-northeast-1  # Region
+OWNER=kevin            # Dùng để đặt tên bucket / stack
+```
+
+---
+
+## Chạy nhanh (an toàn, Mode = Secure)
+
+```bash
+./scripts/deploy.sh Secure
+./scripts/verify.sh      # kỳ vọng: 5 đạt / 0 không đạt
+./scripts/cleanup.sh
+```
+
+Không dùng CLI? Mở **CloudFormation Console → Create stack → Upload `template.yaml`**, giữ `Mode = Secure`, rồi upload file CSV vào bucket vừa tạo.
+
+---
+
+## Kịch bản demo đầy đủ
+
+> ⚠️ **Mode `Vulnerable` mở bucket PUBLIC thật trên internet.** Chỉ dùng dữ liệu giả, chỉ bật trong thời gian ngắn để demo, và chạy `cleanup.sh` ngay sau đó. Nếu account đang bật Block Public Access cấp account thì bucket sẽ không public được (đó là điều tốt).
+
+```bash
+# 1. Tạo lỗ hổng & tấn công (S4, S5, S8)
+./scripts/deploy.sh Vulnerable
+./scripts/attack.sh          # hacker tải được file lương
+
+# 2. Phát hiện (S6) - chờ vài phút để GuardDuty sinh finding
+./scripts/findings.sh
+
+# 3 + 4. Vá lỗ hổng & mã hóa (S3, S7)
+./scripts/deploy.sh Secure   # cùng bucket, chuyển sang cấu hình an toàn, upload lại file để mã hóa bằng KMS
+./scripts/attack.sh          # hacker bị chặn: 403 Access Denied
+./scripts/verify.sh          # 5 lớp bảo vệ đều đạt
+
+# 5. Dọn dẹp
+./scripts/cleanup.sh
+```
+
+### `verify.sh` kiểm tra những gì?
+
+1. Cả 4 thiết lập Block Public Access đều bật
+2. Truy cập ẩn danh qua HTTPS trả về **403**
+3. Object được mã hóa bằng `aws:kms`
+4. Người dùng hợp lệ (presigned URL, **HTTPS**) vẫn đọc được: **200**
+5. Cùng presigned URL đó nhưng đổi sang **HTTP**: bị từ chối **403**
+
+---
+
+## Lưu ý quan trọng
+
+- **KMS không hỗ trợ anonymous request.** Ở Mode Secure, hacker có URL cũng chỉ nhận Access Denied, không tải được file. Ngược lại, người **có credential và quyền `kms:Decrypt`** vẫn đọc được bản rõ, nên vẫn cần quản lý quyền chặt chẽ (Least Privilege).
+- **Đổi default encryption không mã hóa lại object cũ.** `deploy.sh` luôn upload lại file sau mỗi lần deploy để object được mã hóa đúng theo cấu hình hiện tại.
+- **Chi phí:** S3 và KMS gần như không đáng kể với workshop ngắn. Sau khi xóa stack, KMS key ở trạng thái *Pending deletion* 7 ngày rồi tự xóa. GuardDuty tính phí theo cấu hình riêng của từng account.
+- **Production:** nên bổ sung AWS Config rule (ví dụ `s3-bucket-public-read-prohibited`) và bật Block Public Access ở cấp account. Workshop không tạo các thiết lập cấp account này để không ảnh hưởng account dùng chung.
+
+---
+
+## Tác giả
+
+Trần Đức Anh (Kevin), tự học CompTIA Security+ SY0-701 và áp dụng trên AWS.

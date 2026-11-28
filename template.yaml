@@ -1,0 +1,140 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  CompTIA Security+ (SY0-701) x AWS workshop - S3 payroll bucket.
+  Mode=Vulnerable: bucket public (misconfiguration demo, FAKE data only, short-lived).
+  Mode=Secure (default): Block Public Access + SSE-KMS + deny non-TLS requests.
+
+Parameters:
+  Mode:
+    Type: String
+    AllowedValues: [Secure, Vulnerable]
+    Default: Secure
+    Description: >
+      Secure = cau hinh da va loi (mac dinh, an toan de chay o bat ky account nao).
+      Vulnerable = co tinh mo public bucket de demo tan cong. CHI dung du lieu gia, xoa ngay sau khi quay.
+  Owner:
+    Type: String
+    Default: kevin
+    AllowedPattern: "^[a-z0-9-]{3,20}$"
+    ConstraintDescription: Chi chu thuong, so, dau gach ngang (3-20 ky tu).
+    Description: Ten nguoi so huu, dung de dat ten bucket va gan tag.
+
+Conditions:
+  IsSecure: !Equals [!Ref Mode, Secure]
+
+Resources:
+  # ---------------------------------------------------------------
+  # Section 7 - Cryptography: KMS key (symmetric AES-256, HSM FIPS 140-3 L3)
+  # Key luon duoc tao de giu nguyen khi chuyen qua lai giua 2 mode.
+  # ---------------------------------------------------------------
+  PayrollKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Description: !Sub "Security+ workshop - payroll data key (${Owner})"
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      EnableKeyRotation: true
+      PendingWindowInDays: 7
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnableIAMPoliciesInThisAccount
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+      Tags:
+        - Key: Owner
+          Value: !Ref Owner
+        - Key: Purpose
+          Value: SecurityPlus-Workshop
+
+  PayrollKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub "alias/${Owner}-securityplus-payroll"
+      TargetKeyId: !Ref PayrollKey
+
+  # ---------------------------------------------------------------
+  # Section 5 - Vulnerabilities (Misconfiguration) vs Section 3 - Controls
+  # ---------------------------------------------------------------
+  PayrollBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketName: !Sub "${Owner}-securityplus-payroll-${AWS::AccountId}"
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      # Preventive / Technical control: Block Public Access
+      PublicAccessBlockConfiguration: !If
+        - IsSecure
+        - BlockPublicAcls: true
+          IgnorePublicAcls: true
+          BlockPublicPolicy: true
+          RestrictPublicBuckets: true
+        - BlockPublicAcls: false
+          IgnorePublicAcls: false
+          BlockPublicPolicy: false
+          RestrictPublicBuckets: false
+      # Data at rest: SSE-KMS (Secure) vs SSE-S3 mac dinh (Vulnerable)
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: !If
+          - IsSecure
+          - - ServerSideEncryptionByDefault:
+                SSEAlgorithm: "aws:kms"
+                KMSMasterKeyID: !GetAtt PayrollKey.Arn
+              BucketKeyEnabled: true
+          - - ServerSideEncryptionByDefault:
+                SSEAlgorithm: AES256
+      Tags:
+        - Key: Owner
+          Value: !Ref Owner
+        - Key: Purpose
+          Value: SecurityPlus-Workshop
+        - Key: Mode
+          Value: !Ref Mode
+
+  PayrollBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PayrollBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement: !If
+          - IsSecure
+          # Data in transit: tu choi moi request khong dung TLS (HTTPS)
+          - - Sid: DenyInsecureTransport
+              Effect: Deny
+              Principal: "*"
+              Action: "s3:*"
+              Resource:
+                - !GetAtt PayrollBucket.Arn
+                - !Sub "${PayrollBucket.Arn}/*"
+              Condition:
+                Bool:
+                  "aws:SecureTransport": "false"
+          # LO HONG CO Y: cho phep bat ky ai tren internet doc file
+          - - Sid: VULNERABLE-PublicReadGetObject
+              Effect: Allow
+              Principal: "*"
+              Action: "s3:GetObject"
+              Resource: !Sub "${PayrollBucket.Arn}/*"
+
+Outputs:
+  Mode:
+    Value: !Ref Mode
+  BucketName:
+    Value: !Ref PayrollBucket
+  ObjectKey:
+    Value: danh-sach-luong-2026.csv
+  ObjectUrlHttps:
+    Value: !Sub "https://${PayrollBucket}.s3.${AWS::Region}.amazonaws.com/danh-sach-luong-2026.csv"
+  ObjectUrlHttp:
+    Value: !Sub "http://${PayrollBucket}.s3.${AWS::Region}.amazonaws.com/danh-sach-luong-2026.csv"
+  KmsKeyArn:
+    Value: !GetAtt PayrollKey.Arn
