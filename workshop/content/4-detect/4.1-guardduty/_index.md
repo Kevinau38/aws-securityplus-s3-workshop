@@ -5,7 +5,7 @@ chapter : false
 pre : " <b> 4.1 </b> "
 ---
 
-GuardDuty needs a few minutes to produce a finding. In the test run for this guide, the finding was created about **5 minutes** after the deployment of step 3.1.
+GuardDuty needs a few minutes to produce a finding. In the test runs for this guide, findings were created about **5 to 7 minutes** after the deployment of step 3.1.
 
 1. Run the findings script. It filters GuardDuty findings on the bucket name and also lists the CloudTrail events of the bucket:
 
@@ -13,7 +13,7 @@ GuardDuty needs a few minutes to produce a finding. In the test run for this gui
    ./scripts/findings.sh
    ```
 
-   - (1) GuardDuty reports `Policy:S3/BucketBlockPublicAccessDisabled` with severity **2.0 (Low)**.
+   - (1) GuardDuty reports `Policy:S3/BucketBlockPublicAccessDisabled` with severity **2.0 (Low)**. Depending on the run, a second finding `Policy:S3/BucketAnonymousAccessGranted` with severity **High** also appears: it comes from the `PutBucketPolicy` call that granted access to `"Principal": "*"`.
    - (2) CloudTrail shows the API calls made on the bucket: `CreateBucket`, `PutBucketEncryption`, `PutBucketPublicAccessBlock` and `PutBucketPolicy`.
 
    ![Findings script](/images/4-detect/4.1-findings-cli.png)
@@ -28,5 +28,5 @@ GuardDuty needs a few minutes to produce a finding. In the test run for this gui
    ![GuardDuty finding](/images/4-detect/4.1-guardduty-finding.png)
 
 {{% notice note %}}
-GuardDuty reported the **configuration change**, not the anonymous downloads. During about one hour of observation, no separate finding appeared for the public bucket policy or for the downloads. A single detection tool does not see everything, which is why production accounts combine GuardDuty with CloudTrail, AWS Config rules (for example `s3-bucket-public-read-prohibited`) and IAM Access Analyzer: **defense in depth**.
+GuardDuty reports **configuration changes**, a few minutes late, and not always the same set of findings: in the run of 28/11 only the Low finding appeared during about one hour, while in the run of 29/11 the High finding `BucketAnonymousAccessGranted` appeared about 7 minutes after the change. In no run did GuardDuty raise a separate finding for each anonymous download. A single detection tool does not see everything, which is why production accounts combine GuardDuty with CloudTrail, AWS Config rules (for example `s3-bucket-public-read-prohibited`) and IAM Access Analyzer: **defense in depth**.
 {{% /notice %}}

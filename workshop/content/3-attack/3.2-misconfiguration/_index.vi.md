@@ -25,4 +25,6 @@ Policy mà "nhân viên mới" viết trong `template.yaml`:
 
 {{% notice warning %}}
 Nếu **Block Public Access** đang bật ở cấp **account**, bucket không thể public và bước tấn công tiếp theo sẽ trả về 403. Đó là hành vi an toàn. Đừng tắt thiết lập cấp account chỉ để làm lab, nhất là trong tài khoản dùng chung.
+
+Một số tài khoản được quản lý còn có cơ chế tự động bật lại Block Public Access. Trong tài khoản lab dùng cho bài này, cơ chế đó bật lại khoảng **13 phút** sau khi bucket bị mở public, nên hãy làm bước tấn công 3.3 trong 10 phút đầu.
 {{% /notice %}}

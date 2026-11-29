@@ -14,7 +14,7 @@ Workshop nhỏ mô phỏng một tình huống thực tế: một nhân viên m�
 |---|---|---|
 | Bối cảnh | Dữ liệu lương bị lộ ra ngoài | **S2** – CIA Triad (Confidentiality), DAD Triad (Disclosure) · **S4** – Threat motivation: Data Exfiltration |
 | 1. Tấn công | Bucket mở public, tải file bằng URL không cần đăng nhập | **S5** – Misconfiguration · **S8** – Social Engineering (kịch bản dẫn chuyện) |
-| 2. Phát hiện | Amazon GuardDuty sinh finding thật `Policy:S3/BucketBlockPublicAccessDisabled` · CloudTrail Event history ghi lại ai đã sửa policy / Block Public Access | **S6** – Indicators of malicious activity · **S3** – Detective control |
+| 2. Phát hiện | Amazon GuardDuty sinh finding thật `Policy:S3/BucketAnonymousAccessGranted` (High) và `Policy:S3/BucketBlockPublicAccessDisabled` (Low) · CloudTrail Event history ghi lại ai đã sửa policy / Block Public Access | **S6** – Indicators of malicious activity · **S3** – Detective control |
 | 3. Vá lỗ hổng | Bật S3 Block Public Access, gỡ bucket policy public | **S3** – Preventive / Technical control · **S2** – Least Privilege |
 | 4. Gia cố | SSE-KMS (AES-256, khóa nằm trong HSM đạt FIPS 140-3 Level 3) + từ chối request không dùng TLS | **S7** – Symmetric encryption, HSM / FIPS, TLS (data at rest & in transit) |
 | Tổng thể | Nhiều lớp bảo vệ chồng lên nhau | **S3** – Defense in Depth |
@@ -126,10 +126,12 @@ Không dùng CLI? Mở **CloudFormation Console → Create stack → Upload `tem
 | `deploy.sh Secure` + `verify.sh` | 5 đạt / 0 không đạt |
 | `deploy.sh Vulnerable` + `attack.sh` | HTTP **200**, tải được file lương giả (object mã hóa `AES256`) |
 | `deploy.sh Secure` + `attack.sh` | HTTP **403** (object mã hóa `aws:kms`) |
-| GuardDuty | `Policy:S3/BucketBlockPublicAccessDisabled` (Low 2.0), xuất hiện khoảng **5–9 phút** sau khi deploy Vulnerable (lần chạy trong CloudShell: tắt Block Public Access lúc 13:21:00, finding tạo lúc 13:26:09). Trong ~1 giờ theo dõi không có finding riêng cho việc cấp quyền ẩn danh hay tải file ẩn danh |
+| GuardDuty (28/11) | `Policy:S3/BucketBlockPublicAccessDisabled` (Low 2.0), xuất hiện khoảng **5–9 phút** sau khi deploy Vulnerable (lần chạy trong CloudShell: tắt Block Public Access lúc 13:21:00, finding tạo lúc 13:26:09). Trong ~1 giờ theo dõi không có finding cho bucket policy công khai |
+| GuardDuty (29/11) | Có thêm `Policy:S3/BucketAnonymousAccessGranted` (**High**) từ thao tác `PutBucketPolicy`, tạo khoảng **7 phút** sau thao tác, cùng lúc với finding Low. Ở cả hai lần, GuardDuty đều không có finding riêng cho từng lần tải file ẩn danh |
+| Cơ chế tự khóa | Trong tài khoản lab dùng cho bài này, một cơ chế tự động của tài khoản bật lại Block Public Access khoảng **13 phút** sau khi bucket bị mở public (CloudTrail ghi `PutBucketPublicAccessBlock` từ user tự động). Sau đó `attack.sh` trả 403 dù stack vẫn ở Mode Vulnerable |
 | `cleanup.sh` | Stack đã xóa, bucket trả 404, KMS key ở trạng thái `PendingDeletion` |
 
-> **Bài học:** GuardDuty không phải lúc nào cũng cảnh báo mọi hành vi. Vì vậy cần **nhiều lớp phát hiện** (GuardDuty + CloudTrail + AWS Config / IAM Access Analyzer trong production) — đúng tinh thần Defense in Depth.
+> **Bài học:** GuardDuty cảnh báo thay đổi cấu hình, có độ trễ vài phút, và không phải lần nào cũng sinh đủ các loại finding; nó cũng không cảnh báo từng lần tải file ẩn danh. Vì vậy cần **nhiều lớp phát hiện** (GuardDuty + CloudTrail + AWS Config / IAM Access Analyzer trong production) — đúng tinh thần Defense in Depth.
 
 ---
 

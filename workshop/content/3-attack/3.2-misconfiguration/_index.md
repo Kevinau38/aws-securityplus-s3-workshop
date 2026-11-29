@@ -25,4 +25,6 @@ The policy written by the "new employee" in `template.yaml`:
 
 {{% notice warning %}}
 If **Block Public Access** is turned on at the **account** level, the bucket cannot become public and the attack in the next step returns 403. That is the safe behavior. Do not turn the account setting off just for this lab, especially in a shared account.
+
+Some managed accounts also run an automated control that turns Block Public Access back on. In the lab account used for this guide, it did so about **13 minutes** after the bucket became public, so run the attack of step 3.3 within the first 10 minutes.
 {{% /notice %}}
