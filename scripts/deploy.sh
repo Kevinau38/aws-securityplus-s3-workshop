@@ -34,9 +34,9 @@ title "Upload du lieu gia len s3://$BUCKET/$OBJECT_KEY"
 title "Kieu ma hoa hien tai cua object"
 "${AWS[@]}" s3api head-object --bucket "$BUCKET" --key "$OBJECT_KEY" \
   --query "{ServerSideEncryption:ServerSideEncryption,KMSKey:SSEKMSKeyId,BucketKey:BucketKeyEnabled}" \
-  --output table
+  --output table | mask_account
 
 title "Outputs"
 "${AWS[@]}" cloudformation describe-stacks --stack-name "$STACK_NAME" \
-  --query "Stacks[0].Outputs" --output table
+  --query "Stacks[0].Outputs" --output table | mask_account
 ok "Xong. Mode hien tai: $MODE"

@@ -20,6 +20,9 @@ stack_output() {
     --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text | tr -d '\r'
 }
 
+# Che Account ID (12 chu so) khi in ra man hinh, an toan de quay video / chup anh
+mask_account() { sed -E 's/[0-9]{12}/************/g'; }
+
 title() { printf '\n\033[1;36m==== %s ====\033[0m\n' "$1"; }
 ok()    { printf '\033[1;32m[OK]\033[0m %s\n' "$1"; }
 bad()   { printf '\033[1;31m[!!]\033[0m %s\n' "$1"; }
