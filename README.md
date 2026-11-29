@@ -4,7 +4,7 @@ Workshop nhỏ mô phỏng một tình huống thực tế: một nhân viên m�
 
 > 📘 Hướng dẫn từng bước (EN/VI, có ảnh console thật): **https://kevinau38.github.io/aws-securityplus-s3-workshop/**
 >
-> 🎥 Video demo: _(cập nhật link sau khi quay)_
+> 🎥 Video demo (10 phút, tiếng Việt): **https://youtu.be/GMAGoei5pEE** · Kênh YouTube: [@KevinCloudSecurity](https://www.youtube.com/@KevinCloudSecurity)
 
 ---
 

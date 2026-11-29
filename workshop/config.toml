@@ -27,6 +27,12 @@ identifier = "github"
 url = "https://github.com/Kevinau38/aws-securityplus-s3-workshop"
 weight = 10
 
+[[Languages.en.menu.shortcuts]]
+name = "<i class='fab fa-youtube'></i> Video demo (YouTube)"
+identifier = "youtube"
+url = "https://youtu.be/GMAGoei5pEE"
+weight = 20
+
 [Languages.vi]
 title = "TỪ LỖ HỔNG ĐẾN PHÒNG THỦ: SECURITY+ TRÊN AMAZON S3"
 weight = 2
@@ -37,6 +43,12 @@ name = "<i class='fab fa-github'></i> Mã nguồn (GitHub)"
 identifier = "github"
 url = "https://github.com/Kevinau38/aws-securityplus-s3-workshop"
 weight = 10
+
+[[Languages.vi.menu.shortcuts]]
+name = "<i class='fab fa-youtube'></i> Video demo (YouTube)"
+identifier = "youtube"
+url = "https://youtu.be/GMAGoei5pEE"
+weight = 20
 
 [markup]
   [markup.goldmark]

@@ -17,6 +17,12 @@ A new employee uploads the company payroll file to Amazon S3 and makes one confi
 
 Every step is mapped to a topic of the **CompTIA Security+ (SY0-701)** exam.
 
+#### Video demo
+
+The whole lab recorded in one take (Vietnamese, about 10 minutes):
+
+{{< youtube GMAGoei5pEE >}}
+
 #### Content
 
 1. [Introduction](1-introduction/)

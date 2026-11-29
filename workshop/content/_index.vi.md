@@ -17,6 +17,12 @@ Một nhân viên mới đưa file bảng lương của công ty lên Amazon S3 
 
 Mỗi bước được gắn với một chủ đề trong kỳ thi **CompTIA Security+ (SY0-701)**.
 
+#### Video demo
+
+Toàn bộ bài lab được quay liền một lần (tiếng Việt, khoảng 10 phút):
+
+{{< youtube GMAGoei5pEE >}}
+
 #### Nội dung
 
 1. [Giới thiệu](1-introduction/)
